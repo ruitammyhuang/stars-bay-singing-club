@@ -1,5 +1,5 @@
 // Draws one PNG ticket per guest in the browser. Nothing is uploaded.
-const T_W = 1080, T_H = 2060;
+const T_W = 1080, T_H = 2330;
 const SERIF = '"Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", "SimSun", serif';
 const SANS = '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif';
 
@@ -17,6 +17,14 @@ function splitTitle(c, title) {
   const pairs = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
   const widest = (p) => Math.max(...p.map((t) => c.measureText(t).width));
   return pairs.reduce((best, p) => (widest(p) < widest(best) ? p : best));
+}
+
+// Doors open 30 minutes before the start time in the events table.
+function entryNotice(ev) {
+  return [
+    [`${clockText(ev.start_time, -30)} 开始入场，${clockText(ev.start_time)} 准时开演。`, "开演后停止入场，敬请提前到场。"],
+    ["场内请勿携带食品、含糖饮料、茶及咖啡，饮用水除外。"],
+  ];
 }
 
 function drawTicket(ev, guest, logo) {
@@ -76,6 +84,21 @@ function drawTicket(ev, guest, logo) {
   fitText(c, ev.location_name, 1952, 38, 500, SANS, 920);
   c.fillStyle = "#c9d3ee";
   fitText(c, ev.location_address, 2004, 30, 400, SANS, 920);
+
+  // Entry notice
+  c.strokeStyle = "rgba(246, 207, 120, 0.5)"; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(90, 2046); c.lineTo(T_W - 90, 2046); c.stroke();
+  c.fillStyle = "#f6cf78";
+  fitText(c, "入场须知", 2104, 38, 700, SANS, 920);
+  c.fillStyle = "#fff6df";
+  c.textAlign = "left";
+  c.font = `400 34px ${SANS}`;
+  let y = 2162;
+  entryNotice(ev).forEach((lines, i) => {
+    c.fillText(`${i + 1}.`, 90, y);
+    lines.forEach((line) => { c.fillText(line, 134, y, T_W - 134 - 70); y += 50; });
+    y += 6;
+  });
   return canvas;
 }
 

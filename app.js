@@ -81,7 +81,15 @@ function eventDateText(ev) {
   return `${y}年${m}月${d}日 星期${day}`;
 }
 function eventTimeText(ev) {
-  return `${ev.start_time.slice(0, 5)} – ${ev.end_time.slice(0, 5)}`;
+  return `${clockText(ev.start_time)} 开演`;
+}
+// "15:00" becomes "下午 3:00". The second value moves the time, e.g. -30 minutes.
+function clockText(time, addMinutes = 0) {
+  const [h, m] = time.split(":").map(Number);
+  const total = (h * 60 + m + addMinutes + 1440) % 1440;
+  const hour = Math.floor(total / 60);
+  const part = hour < 12 ? "上午" : hour < 18 ? "下午" : "晚上";
+  return `${part} ${hour % 12 || 12}:${String(total % 60).padStart(2, "0")}`;
 }
 
 const GROUP_COLORS = ["#f2b84b", "#58c4dd", "#f07f6e", "#8fd16f", "#c79bf2", "#f59ac0", "#6fa8ff", "#d8c37a", "#4fd1a5", "#ff9f5a"];
