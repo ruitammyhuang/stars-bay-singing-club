@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>制作门票 | 星子湾歌友会</title>
+  <link rel="icon" href="images/logo-mark.png">
+  <link rel="stylesheet" href="styles.css?v=2027f" />
+</head>
+<body data-page="tickets">
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <img src="images/logo-mark.png" alt="" class="logo" />
+      <span>
+        <span class="brand-title">星子湾歌友会</span>
+        <span class="brand-subtitle">Stars Bay Singing Club</span>
+      </span>
+    </a>
+    <nav class="topbar-actions">
+      <a class="btn ghost staff-only" href="index.html">入座面板</a>
+      <a class="btn ghost admin-only" href="admin_add_participants.html">嘉宾管理</a>
+      <a class="btn ghost admin-only" href="tickets.html" aria-current=page>制作门票</a>
+      <button id="logoutBtn" class="btn ghost" type="button" hidden>退出</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="loginCard" class="card" hidden>
+      <img src="images/logo.jpg" alt="Stars Bay &amp; Half Moon Bay" class="login-logo" />
+      <h2>工作人员登录</h2>
+      <form id="loginForm" class="form">
+        <label for="email">邮箱</label>
+        <input id="email" type="email" autocomplete="username" required />
+        <label for="password">密码</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+        <button id="loginBtn" class="btn primary" type="submit">登录</button>
+      </form>
+    </section>
+
+    <div id="message" class="status" role="status" hidden></div>
+
+    <div id="content" hidden>
+      <section class="card">
+        <h2 id="eventTitle"></h2>
+        <div id="eventMeta" class="muted"></div>
+        <div class="row">
+          <button id="zipBtn" class="btn primary" type="button">下载全部门票 ZIP</button>
+          <span id="ticketCount" class="muted"></span>
+        </div>
+      </section>
+      <section id="ticketGrid" class="ticket-grid"></section>
+    </div>
+  </main>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="ticket.js?v=2027f"></script>
+  <script src="app.js?v=2027f"></script>
+</body>
+</html>

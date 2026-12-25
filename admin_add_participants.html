@@ -1,107 +1,89 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Stars Bay | Add Participants</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta name="robots" content="noindex" />
+  <title>嘉宾管理 | 星子湾歌友会</title>
+  <link rel="icon" href="images/logo-mark.png">
+  <link rel="stylesheet" href="styles.css?v=2027f" />
 </head>
-
-<body data-page="admin-add">
+<body data-page="admin">
   <header class="topbar">
-    <div class="brand">
-      <img src="images/moonstarslogo.png" alt="Moon Stars Singing Club" class="logo" />
-      <div class="brand-text">
-        <div class="brand-title">Stars Bay</div>
-        <div class="brand-subtitle">Add Event Participants</div>
-      </div>
-    </div>
-
-    <div class="topbar-actions">
-      <a class="btn ghost" href="index.html">Dashboard</a>
-      <span id="authPill" class="pill neutral">Not signed in</span>
-      <button id="logoutBtn" class="btn ghost" type="button" style="display:none;">Logout</button>
-    </div>
+    <a class="brand" href="index.html">
+      <img src="images/logo-mark.png" alt="" class="logo" />
+      <span>
+        <span class="brand-title">星子湾歌友会</span>
+        <span class="brand-subtitle">Stars Bay Singing Club</span>
+      </span>
+    </a>
+    <nav class="topbar-actions">
+      <a class="btn ghost staff-only" href="index.html">入座面板</a>
+      <a class="btn ghost admin-only" href="admin_add_participants.html" aria-current=page>嘉宾管理</a>
+      <a class="btn ghost admin-only" href="tickets.html">制作门票</a>
+      <button id="logoutBtn" class="btn ghost" type="button" hidden>退出</button>
+    </nav>
   </header>
 
   <main class="container">
-
-    <section id="loginCard" class="card" style="display:none;">
-      <h2>Operator Login</h2>
-      <p class="muted">Sign in to manage event participants.</p>
-
-      <div class="form">
-        <label>Email</label>
-        <input id="email" autocomplete="username" placeholder="operator@email.com" />
-
-        <label>Password</label>
-        <input id="password" type="password" autocomplete="current-password" placeholder="Password" />
-
-        <button id="loginBtn" class="btn primary" type="button">Login</button>
-        <div id="loginStatus" class="status"></div>
-      </div>
+    <section id="loginCard" class="card" hidden>
+      <img src="images/logo.jpg" alt="Stars Bay &amp; Half Moon Bay" class="login-logo" />
+      <h2>工作人员登录</h2>
+      <form id="loginForm" class="form">
+        <label for="email">邮箱</label>
+        <input id="email" type="email" autocomplete="username" required />
+        <label for="password">密码</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+        <button id="loginBtn" class="btn primary" type="submit">登录</button>
+      </form>
     </section>
 
-    <section id="adminCard" class="card" style="display:none;">
-      <div class="card-header">
-        <div>
-          <h2>Batch Add Participants</h2>
-          <div class="muted">Select an event, then choose participants to add.</div>
+    <div id="message" class="status" role="status" hidden></div>
+
+    <div id="content" hidden>
+      <section class="card">
+        <h2 id="eventTitle"></h2>
+        <div id="eventMeta" class="muted"></div>
+      </section>
+
+      <section class="card">
+        <h2>添加新嘉宾</h2>
+        <form id="newForm" class="form cols">
+          <div><label for="nName">姓名</label><input id="nName" required maxlength="80" /></div>
+          <div><label for="nInviter">邀请人</label><input id="nInviter" list="inviterOptions" maxlength="30" /></div>
+          <div><label for="nGroup">组别（可不填）</label><input id="nGroup" list="groupOptions" maxlength="30" placeholder="例如 A组" /></div>
+          <div><label for="nType">类型</label><select id="nType"></select></div>
+          <button id="newBtn" class="btn primary" type="submit">添加</button>
+        </form>
+        <datalist id="groupOptions"></datalist>
+        <datalist id="inviterOptions"></datalist>
+      </section>
+
+      <section class="card">
+        <h2>从往届名单添加</h2>
+        <div class="form cols">
+          <div><label for="pSearch">查找姓名</label><input id="pSearch" type="search" /></div>
+          <div><label for="pInviter">邀请人</label><input id="pInviter" list="inviterOptions" maxlength="30" /></div>
+          <div><label for="pGroup">组别（可不填）</label><input id="pGroup" list="groupOptions" maxlength="30" placeholder="例如 A组" /></div>
+          <button id="addBtn" class="btn primary" type="button" disabled>添加所选</button>
         </div>
-      </div>
+        <div id="pList" class="picker"></div>
+      </section>
 
-      <div class="toolbar" style="gap:10px; flex-wrap:wrap;">
-        <div style="min-width:260px; flex:1;">
-          <label class="muted" style="display:block; margin-bottom:6px;">Event</label>
-          <select id="eventSelect" class="input" style="width:100%;"></select>
+      <section class="card">
+        <h2>本次嘉宾 <span id="guestCount" class="count">0</span></h2>
+        <p class="muted">没有填组别的嘉宾，会按邀请人分组。修改后按回车或点别处即保存。</p>
+        <div id="eList"></div>
+        <div class="row">
+          <button id="csvBtn" class="btn" type="button">导出签到表 CSV</button>
+          <button id="printBtn" class="btn" type="button">打印备用名单</button>
         </div>
-
-        <div style="min-width:260px; flex:2;">
-          <label class="muted" style="display:block; margin-bottom:6px;">Search participants</label>
-          <input id="pSearch" class="input" placeholder="Type a name..." style="width:100%;" />
-        </div>
-
-        <div style="display:flex; align-items:flex-end; gap:8px;">
-          <button id="selectAllBtn" class="btn" type="button">Select all</button>
-          <button id="clearSelBtn" class="btn ghost" type="button">Clear</button>
-        </div>
-      </div>
-
-      <div id="adminStatus" class="status" style="margin-top:10px;"></div>
-
-      <div class="table-wrap" style="margin-top:12px;">
-        <table class="table">
-          <thead>
-            <tr>
-              <th style="width:44px;"></th>
-              <th>Name</th>
-              <th>Type</th>
-              <th>Affiliation</th>
-            </tr>
-          </thead>
-          <tbody id="pTbody"></tbody>
-        </table>
-      </div>
-
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:12px; flex-wrap:wrap;">
-        <div class="muted">
-          Selected: <span id="selCount">0</span>
-        </div>
-        <div style="display:flex; gap:10px;">
-          <button id="addBtn" class="btn primary" type="button">Add selected to event</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="errorCard" class="card" style="display:none;">
-      <h2>Something needs attention</h2>
-      <div id="fatalError" class="status error"></div>
-    </section>
-
+      </section>
+      <section id="printArea" aria-hidden="true"></section>
+    </div>
   </main>
 
-  <script src="app.js?v=4"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="app.js?v=2027f"></script>
 </body>
 </html>

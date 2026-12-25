@@ -3,99 +3,74 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Stars Bay Singing Club</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta name="robots" content="noindex" />
+  <title>入座面板 | 星子湾歌友会</title>
+  <link rel="icon" href="images/logo-mark.png">
+  <link rel="stylesheet" href="styles.css?v=2027f" />
 </head>
 <body data-page="dashboard">
   <header class="topbar">
-    <div class="brand">
-      <img src="images/moonstarslogo.png" alt="Moon Stars Singing Club" class="logo" />
-      <div class="brand-text">
-        <div class="brand-title">星子湾歌友会</div>
-      </div>
-    </div>
-
-    <div class="topbar-actions">
-      <!--<a class="btn ghost" href="admin_add_participants.html"> Add Participants </a>-->
-
-      <span id="authPill" class="pill neutral">未登录</span>
-      <button id="logoutBtn" class="btn ghost" type="button" style="display:none;">退出</button>
-    </div>
+    <a class="brand" href="index.html">
+      <img src="images/logo-mark.png" alt="" class="logo" />
+      <span>
+        <span class="brand-title">星子湾歌友会</span>
+        <span class="brand-subtitle">Stars Bay Singing Club</span>
+      </span>
+    </a>
+    <nav class="topbar-actions">
+      <a class="btn ghost staff-only" href="index.html" aria-current=page>入座面板</a>
+      <a class="btn ghost admin-only" href="admin_add_participants.html">嘉宾管理</a>
+      <a class="btn ghost admin-only" href="tickets.html">制作门票</a>
+      <button id="logoutBtn" class="btn ghost" type="button" hidden>退出</button>
+    </nav>
   </header>
 
   <main class="container">
-    <section id="loginCard" class="card" style="display:none;">
-      <h2>管理员登录</h2>
-      <p class="muted"> 登录进入控制面板。</p>
-
-      <div class="form">
-        <label>用户邮箱</label>
-        <input id="email" autocomplete="username" placeholder="operator@email.com" />
-
-        <label>密码</label>
-        <input id="password" type="password" autocomplete="current-password" placeholder="Password" />
-
-        <button id="loginBtn" class="btn primary" type="button">登录</button>
-        <div id="loginStatus" class="status"></div>
-      </div>
+    <section id="loginCard" class="card" hidden>
+      <img src="images/logo.jpg" alt="Stars Bay &amp; Half Moon Bay" class="login-logo" />
+      <h2>工作人员登录</h2>
+      <form id="loginForm" class="form">
+        <label for="email">邮箱</label>
+        <input id="email" type="email" autocomplete="username" required />
+        <label for="password">密码</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+        <button id="loginBtn" class="btn primary" type="submit">登录</button>
+      </form>
     </section>
 
-    <section id="dashboardCard" class="card" style="display:none;">
-      <div class="card-header">
-        <div>
-          <h2 id="eventTitle">控制面板</h2>
-          <div id="eventMeta" class="muted"></div>
+    <div id="message" class="status" role="status" hidden></div>
+
+    <div id="content" hidden>
+      <section class="card">
+        <h2 id="eventTitle"></h2>
+        <div id="eventMeta" class="muted"></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">已到</div><div id="statChecked" class="stat-value">0</div></div>
+          <div class="stat"><div class="stat-label">已入座</div><div id="statSeated" class="stat-value">0</div></div>
+          <div class="stat"><div class="stat-label">总人数</div><div id="statTotal" class="stat-value">0</div></div>
         </div>
+      </section>
 
-      </div>
+      <section class="card">
+        <h2>等待入座 <span id="queueCount" class="count">0</span></h2>
+        <div id="queue"></div>
+      </section>
 
-      <div class="stats">
-        <div class="stat">
-          <div class="stat-label"> 已检票人数 </div>
-          <div id="statChecked" class="stat-value">–</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label"> 总人数 </div>
-          <div id="statTotal" class="stat-value">–</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label"> 未检票人数 </div>
-          <div id="statRemaining" class="stat-value">–</div>
-        </div>
-      </div>
+      <section class="card">
+        <h2>各组情况</h2>
+        <div id="groups" class="groups"></div>
+      </section>
 
-      <div class="toolbar">
-        <input id="search" placeholder="Search by name..." />
-        <button id="refreshBtn" class="btn" type="button"> 刷新 </button>
-      </div>
-
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th> 状态 </th>
-              <th> 人名 </th>
-              <th> 检票时间 </th>
-              <th> 行为 </th>
-            </tr>
-          </thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
-
-      <div class="hint muted">
-        备注：点击 “Check in” 即可跳转到该参会人员的检票页面。
-      </div>
-    </section>
-
-    <section id="errorCard" class="card" style="display:none;">
-      <h2>错误提示</h2>
-      <div id="fatalError" class="status error"></div>
-    </section>
+      <section class="card">
+        <h2>全部嘉宾</h2>
+        <input id="search" type="search" placeholder="按姓名或组别查找" aria-label="按姓名或组别查找" />
+        <div id="guestList"></div>
+        <div id="updatedAt" class="muted hint"></div>
+      </section>
+    </div>
   </main>
 
-  <script src="app.js?v=2"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="app.js?v=2027f"></script>
 </body>
 </html>
