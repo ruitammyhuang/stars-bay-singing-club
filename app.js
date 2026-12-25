@@ -92,14 +92,24 @@ function clockText(time, addMinutes = 0) {
   return `${part} ${hour % 12 || 12}:${String(total % 60).padStart(2, "0")}`;
 }
 
-const GROUP_COLORS = ["#f2b84b", "#58c4dd", "#f07f6e", "#8fd16f", "#c79bf2", "#f59ac0", "#6fa8ff", "#d8c37a", "#4fd1a5", "#ff9f5a"];
+// Label colours, matched to the printed tickets. Each inviter's colour is fixed, so adding
+// someone new never changes the others. Names are stored as short codes because this file is public.
+const VIP_COLOR = "#f2b84b";
+const FIXED_COLORS = { "3n8li": "#58c4dd", "3a5wy2": "#f57b6c", "3neex": "#8fd16f", "3qqjn": "#c79bf2", "3kb81c": "#f59ac0", "3n9i37": "#6fa8ff", "131j5fi": "#d8c37a", "3geqjz": "#e4f04a" };
+const NEW_COLORS = ["#2fd9b4", "#e3e8f2", "#e86be0", "#ffd2b3", "#a8f0e4"]; // next inviters, in the order they are added
+const nameCode = (s) => { let x = 5381; for (const c of s) x = ((x * 33) ^ c.codePointAt(0)) >>> 0; return x.toString(36); };
 const isVip = (name) => /^vip/i.test(name); // VIP groups are always listed first
 function groupNames() {
   return [...new Set(guests.map(groupOf))].sort((a, b) => isVip(b) - isVip(a) || (a === NO_GROUP) - (b === NO_GROUP) || byText(a, b));
 }
 function groupColor(name) {
   if (name === NO_GROUP) return "#aab2c5";
-  return GROUP_COLORS[groupNames().indexOf(name) % GROUP_COLORS.length];
+  if (isVip(name)) return VIP_COLOR;
+  if (FIXED_COLORS[nameCode(name)]) return FIXED_COLORS[nameCode(name)];
+  const added = (n) => guests.filter((g) => groupOf(g) === n).map((g) => g.created_at).sort()[0];
+  const newcomers = groupNames().filter((n) => n !== NO_GROUP && !isVip(n) && !FIXED_COLORS[nameCode(n)])
+    .sort((a, b) => added(a).localeCompare(added(b)));
+  return NEW_COLORS[newcomers.indexOf(name) % NEW_COLORS.length];
 }
 function groupTag(name) {
   const tag = el("span", { className: "group-tag", textContent: name });
@@ -122,7 +132,7 @@ async function loadEvent() {
 
 async function loadGuests() {
   guests = await must(db.from("event_participants")
-    .select("id, participant_id, participant_name, invited_by, seating_group, seat_label, seated_at, checked_in, checked_in_at, qr_token, qr_checkin_url")
+    .select("id, created_at, participant_id, participant_name, invited_by, seating_group, seat_label, seated_at, checked_in, checked_in_at, qr_token, qr_checkin_url")
     .eq("event_id", activeEvent.id));
   guests.sort((a, b) => byText(a.participant_name, b.participant_name));
 }
