@@ -1,29 +1,39 @@
 // Draws one PNG ticket per guest in the browser. Nothing is uploaded.
-const T_W = 1080, T_H = 2330;
-const SERIF = '"Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", "SimSun", serif';
+// Layout, sizes and colours follow T's Canva design "星子湾2027新年演唱会电子票", page 2.
+const T_W = 1290, T_H = 2796;
 const SANS = '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif';
+// The design uses 华文行楷, which Canva licenses. Ma Shan Zheng is the closest open font.
+const BRUSH = '"TicketBrush", cursive';
+const CREAM = "#f6f0e0", MIST = "#b6c0d8", NAVY = "#0d1c48";
 
-// Shrinks text until it fits, then draws it centred.
-function fitText(c, text, y, size, weight, family, maxWidth) {
-  do { c.font = `${weight} ${size}px ${family}`; size -= 2; } while (c.measureText(text).width > maxWidth && size > 20);
-  c.fillText(text, T_W / 2, y);
+async function loadBrushFont() {
+  const faces = [
+    new FontFace("TicketBrush", 'url("vendor/fonts/ma-shan-zheng-chinese-simplified-400-normal.woff2")', { unicodeRange: "U+2E80-9FFF, U+F900-FAFF" }),
+    new FontFace("TicketBrush", 'url("vendor/fonts/ma-shan-zheng-latin-400-normal.woff2")', { unicodeRange: "U+0000-024F" }),
+  ];
+  await Promise.all(faces.map(async (f) => document.fonts.add(await f.load())));
 }
 
-// Splits a title at the space that gives the most even pair of lines.
-function splitTitle(c, title) {
-  const words = title.trim().split(/\s+/);
-  if (words.length < 2) return [title.trim(), ""];
-  c.font = `700 100px ${SERIF}`;
-  const pairs = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
-  const widest = (p) => Math.max(...p.map((t) => c.measureText(t).width));
-  return pairs.reduce((best, p) => (widest(p) < widest(best) ? p : best));
+// Centred text. "middle" is the vertical centre of the line; the size shrinks until it fits.
+function centred(c, text, middle, size, weight, family, color, maxWidth = 1090, spacing = 0, floor = 0) {
+  do {
+    c.font = `${weight} ${size}px ${family}`;
+    c.letterSpacing = `${spacing}px`;
+    size -= 2;
+  } while (c.measureText(text).width > maxWidth && size > 20);
+  c.textAlign = "center";
+  c.fillStyle = color;
+  let y = middle + (size + 2) * 0.37;
+  if (floor) y = Math.min(y, floor - c.measureText(text).actualBoundingBoxDescent); // keep tails like "y" off the label
+  c.fillText(text, T_W / 2 + spacing / 2, y);
+  c.letterSpacing = "0px";
 }
 
 // Doors open 30 minutes before the start time in the events table.
 function entryNotice(ev) {
   return [
-    [`${clockText(ev.start_time, -30)} 开始入场，${clockText(ev.start_time)} 准时开演。`, "开演后停止入场，敬请提前到场。"],
-    ["场内请勿携带食品、含糖饮料、茶及咖啡，饮用水除外。"],
+    [`${clockText(ev.start_time, -30)} 开始入场，${clockText(ev.start_time)} 准时`, "开演。开演后停止入场，敬请提前到场。"],
+    ["场内请勿携带食品、含糖饮料、茶及", "咖啡，饮用水除外。"],
   ];
 }
 
@@ -31,70 +41,58 @@ function drawTicket(ev, guest, logo) {
   const canvas = document.createElement("canvas");
   canvas.width = T_W; canvas.height = T_H;
   const c = canvas.getContext("2d");
+  c.textBaseline = "alphabetic";
 
   const sky = c.createLinearGradient(0, 0, 0, T_H);
-  sky.addColorStop(0, "#00020f"); sky.addColorStop(0.3, "#00020f"); sky.addColorStop(0.55, "#12265a"); sky.addColorStop(1, "#060f2c");
+  [[0, "#00000c"], [0.28, "#00000c"], [0.35, "#01031a"], [0.425, "#030d30"], [0.51, "#091949"], [0.56, "#0a1d52"],
+    [0.66, "#08194a"], [0.77, "#07143f"], [0.88, "#040e34"], [1, "#02092a"]].forEach(([at, color]) => sky.addColorStop(at, color));
   c.fillStyle = sky; c.fillRect(0, 0, T_W, T_H);
 
   // The logo's own dark background matches the sky, so it needs no frame.
   c.globalCompositeOperation = "lighten";
-  c.drawImage(logo, 70, 120, 884, 720, 150, 24, 780, 635);
+  c.drawImage(logo, 141, 34, 1008, 1008);
   c.globalCompositeOperation = "source-over";
 
-  c.textAlign = "center"; c.textBaseline = "alphabetic";
-  const [line1, line2] = splitTitle(c, ev.title);
-  c.fillStyle = "#fff6df";
-  if (line2) {
-    fitText(c, line1, 740, 76, 700, SERIF, 920);
-    c.fillStyle = "#f6cf78";
-    fitText(c, line2, 868, 118, 700, SERIF, 920);
-  } else fitText(c, line1, 820, 118, 700, SERIF, 920);
+  centred(c, ev.title.trim().replace(/\s+/g, "  "), 931, 80, 700, SANS, "#f4cd76", 1130, 1.6);
+  centred(c, `${eventDateText(ev)}  ${eventTimeText(ev)}`, 1067, 48, 600, SANS, MIST);
+  centred(c, ev.location_name, 1129, 44, 600, SANS, MIST);
+  centred(c, ev.location_address, 1187, 37, 400, SANS, MIST);
 
-  // Guest panel
-  c.fillStyle = "#fffaf0";
-  c.beginPath(); c.roundRect(70, 920, T_W - 140, 880, 36); c.fill();
-  // Guest name first and largest, then one coloured label: the inviter, plus the group if there is one.
-  c.fillStyle = "#0d1c47";
-  fitText(c, guest.participant_name, 1088, 156, 700, SERIF, 830);
+  centred(c, guest.participant_name, 1411, 176, 400, BRUSH, CREAM, 1090, 6, 1506);
+
+  // One coloured label: the inviter, plus the group if there is one.
   const label = [guest.seating_group, guest.invited_by && `邀请人：${guest.invited_by}`].filter(Boolean).join("  ·  ");
   if (label) {
-    c.font = `700 42px ${SANS}`;
-    const w = Math.min(840, c.measureText(label).width + 80);
+    c.font = `600 44px ${SANS}`;
+    const w = Math.min(1090, c.measureText(label).width + 84);
     c.fillStyle = groupColor(groupOf(guest));
-    c.beginPath(); c.roundRect((T_W - w) / 2, 1138, w, 74, 37); c.fill();
-    c.fillStyle = "#101a38";
-    fitText(c, label, 1190, 42, 700, SANS, w - 50);
+    c.beginPath(); c.roundRect((T_W - w) / 2, 1523, w, 80, 40); c.fill();
+    centred(c, label, 1563, 44, 600, SANS, NAVY, w - 50);
   }
 
-  const qr = qrcode(0, "M");
+  // Low error correction keeps the squares as large as possible at this size.
+  const qr = qrcode(0, "L");
   qr.addData(guest.qr_checkin_url); qr.make();
-  const n = qr.getModuleCount(), cell = Math.floor(410 / n), size = cell * n;
-  const x0 = Math.round((T_W - size) / 2), y0 = 1268 + Math.round((410 - size) / 2);
-  c.fillStyle = "#ffffff"; c.fillRect(x0 - cell * 4, y0 - cell * 4, size + cell * 8, size + cell * 8);
+  const n = qr.getModuleCount(), cell = Math.floor(350 / (n + 6)), box = cell * (n + 6);
+  const x0 = Math.round((T_W - box) / 2), y0 = 1622;
+  c.fillStyle = "#ffffff"; c.fillRect(x0, y0, box, box);
   c.fillStyle = "#000000";
-  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect(x0 + k * cell, y0 + r * cell, cell, cell);
-  c.fillStyle = "#4a5678";
-  fitText(c, "入场时请出示此二维码", 1764, 32, 500, SANS, 820);
-
-  c.fillStyle = "#fff6df";
-  fitText(c, `${eventDateText(ev)}  ${eventTimeText(ev)}`, 1888, 44, 600, SANS, 920);
-  fitText(c, ev.location_name, 1952, 38, 500, SANS, 920);
-  c.fillStyle = "#c9d3ee";
-  fitText(c, ev.location_address, 2004, 30, 400, SANS, 920);
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect(x0 + (k + 3) * cell, y0 + (r + 3) * cell, cell, cell);
+  centred(c, "入场时请出示此二维码", 2004, 28, 500, SANS, "#aab6d6");
 
   // Entry notice
-  c.strokeStyle = "rgba(246, 207, 120, 0.5)"; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(90, 2046); c.lineTo(T_W - 90, 2046); c.stroke();
-  c.fillStyle = "#f6cf78";
-  fitText(c, "入场须知", 2104, 38, 700, SANS, 920);
-  c.fillStyle = "#fff6df";
+  c.fillStyle = "rgba(0, 0, 0, 0.6)";
+  c.beginPath(); c.roundRect(139, 2074, 1031, 545, 26); c.fill();
+  c.fillStyle = CREAM;
+  c.beginPath(); c.roundRect(129, 2066, 1031, 545, 26); c.fill();
+  centred(c, "入场须知", 2159, 67, 700, SANS, "#05133c");
   c.textAlign = "left";
-  c.font = `400 34px ${SANS}`;
-  let y = 2162;
+  c.fillStyle = "#194588";
+  c.font = `500 48px ${SANS}`;
+  let y = 2290;
   entryNotice(ev).forEach((lines, i) => {
-    c.fillText(`${i + 1}.`, 90, y);
-    lines.forEach((line) => { c.fillText(line, 134, y, T_W - 134 - 70); y += 50; });
-    y += 6;
+    c.fillText(`${i + 1}.`, 210, y);
+    lines.forEach((line) => { c.fillText(line, 257, y, 870); y += 76; });
   });
   return canvas;
 }
@@ -103,6 +101,7 @@ const pngOf = (canvas) => new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b
 
 async function startTickets() {
   await loadGuests();
+  await loadBrushFont();
   const logo = new Image();
   logo.src = "images/logo.jpg";
   await logo.decode();
