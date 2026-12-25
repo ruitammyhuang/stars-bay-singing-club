@@ -324,7 +324,7 @@ async function startAdmin() {
         input.onchange = () => busy(input, async () => {
           await must(db.from("event_participants").update({ [column]: clean(input.value) }).eq("id", g.id));
           await reload();
-          say(`${g.participant_name} 的${label}已保存。如果门票已发出，请重新制作这张门票。`, "success");
+          say(`${g.participant_name} 的${label}已保存。门票图片不会自动更改，如有需要请在 Canva 里修改。`, "success");
         });
         return input;
       };
@@ -416,9 +416,9 @@ async function start() {
     role = await must(db.rpc("my_event_role"));
     if (!role) throw new Error("NOT_STAFF");
     document.body.dataset.role = role;
-    if ((PAGE === "admin" || PAGE === "tickets") && role !== "admin") throw new Error("row-level security");
+    if (PAGE === "admin" && role !== "admin") throw new Error("row-level security");
     await loadEvent();
-    await { dashboard: startDashboard, checkin: startCheckin, admin: startAdmin, tickets: () => startTickets() }[PAGE]();
+    await { dashboard: startDashboard, checkin: startCheckin, admin: startAdmin }[PAGE]();
     say("");
     $("content").hidden = false;
     fitName();

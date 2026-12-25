@@ -208,9 +208,6 @@ body[data-role] .staff-only, body[data-role="admin"] .admin-only{ display: inlin
 .guest-card .row{ justify-content:center; }
 .btn.big{ width:100%; min-height: 64px; font-size: 22px; margin-top: 14px; }
 
-.ticket-grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:16px; margin-top:16px; }
-.ticket canvas{ width:100%; height:auto; border-radius:10px; display:block; }
-.ticket .btn{ width:100%; margin-top:8px; }
 
 @media (max-width: 560px){
   .container{ padding: 12px; }
