@@ -202,10 +202,9 @@ body[data-role] .staff-only, body[data-role="admin"] .admin-only{ display: inlin
 .pick input{ width:20px; height:20px; }
 
 .guest-card{ text-align:center; }
-.guest-name{ font-size: 38px; font-weight: 750; margin-top: 14px; overflow-wrap:anywhere; }
-.guest-group{ font-size: 52px; font-weight: 800; line-height:1.2; margin: 14px 0; padding: 18px; border-radius: 18px; background: var(--g); color:#101a38; overflow-wrap:anywhere; }
-.guest-label{ color: var(--muted); font-size: 18px; margin-top: 12px; }
-.guest-label + .guest-group{ margin-top: 6px; }
+.guest-name{ font-size: 64px; font-weight: 800; line-height: 1.15; margin-top: 12px; padding: 26px 14px; border-radius: 18px; background: #fffaf0; color: #0d1c47; overflow-wrap: anywhere; }
+.guest-group{ display: inline-block; font-size: 20px; font-weight: 700; margin-top: 14px; padding: 6px 18px; border-radius: 999px; background: var(--g); color: #101a38; overflow-wrap: anywhere; }
+.guest-label{ color: var(--muted); font-size: 16px; margin-top: 6px; }
 .guest-card .row{ justify-content:center; }
 .btn.big{ width:100%; min-height: 64px; font-size: 22px; margin-top: 14px; }
 

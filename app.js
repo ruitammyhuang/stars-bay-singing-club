@@ -229,6 +229,7 @@ async function startDashboard() {
 }
 
 // ===== Check-in: opened by scanning a ticket =====
+let fitName = () => {};
 async function startCheckin() {
   const token = (new URLSearchParams(location.search).get("t") || "").trim();
   if (!/^[0-9a-f-]{36}$/i.test(token)) throw new Error("NOT_FOUND");
@@ -239,8 +240,9 @@ async function startCheckin() {
     if (!g) throw new Error("NOT_FOUND");
     const name = groupOf(g);
     $("gName").textContent = g.participant_name;
-    $("gLabel").textContent = !g.seating_group ? (g.invited_by ? "邀请人" : "") : "组别" + (g.invited_by ? `（邀请人：${g.invited_by}）` : "");
-    $("gGroup").textContent = name;
+    // Guest name first and largest; the inviter (or VIP group) is a small label under it.
+    $("gGroup").textContent = g.seating_group || (g.invited_by ? "邀请人：" + g.invited_by : NO_GROUP);
+    $("gLabel").textContent = g.seating_group && g.invited_by ? "邀请人：" + g.invited_by : "";
     $("gGroup").style.setProperty("--g", groupColor(name));
     $("confirmBtn").hidden = g.checked_in;
     $("undoBtn").hidden = !g.checked_in;
@@ -251,6 +253,18 @@ async function startCheckin() {
       state.className = "status warn";
     } else { state.textContent = "尚未检票"; state.className = "status"; }
   }
+
+  // Uses the largest size that keeps the name on one line. Very long names wrap.
+  fitName = () => {
+    const box = $("gName"), text = document.createRange();
+    text.selectNodeContents(box);
+    const tooWide = () => text.getBoundingClientRect().width > box.clientWidth - 32;
+    let size = 88;
+    box.style.whiteSpace = "nowrap";
+    do { box.style.fontSize = size + "px"; size -= 4; } while (tooWide() && size >= 40);
+    if (tooWide()) box.style.whiteSpace = "normal";
+  };
+  window.addEventListener("resize", fitName);
 
   $("confirmBtn").onclick = () => busy($("confirmBtn"), async () => {
     say("");
@@ -407,6 +421,7 @@ async function start() {
     await { dashboard: startDashboard, checkin: startCheckin, admin: startAdmin, tickets: () => startTickets() }[PAGE]();
     say("");
     $("content").hidden = false;
+    fitName();
   } catch (e) {
     started = false;
     say(explain(e), "error");
