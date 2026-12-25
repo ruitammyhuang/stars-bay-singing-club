@@ -58,6 +58,23 @@ const clock = (ts) => ts ? new Date(ts).toLocaleTimeString("zh-CN", { hour: "2-d
 const groupOf = (g) => g.seating_group || g.invited_by || NO_GROUP;
 const byText = (a, b) => a.localeCompare(b, "zh-CN", { numeric: true });
 
+// Sorts Chinese and English names together by first letter: 查理 (C), Irene (I), 玛依拉 (M).
+const pinyin = new Intl.Collator("zh-CN-u-co-pinyin", { numeric: true, sensitivity: "base" });
+const LETTERS = "ABCDEFGHJKLMNOPQRSTWXYZ";
+const FIRST_CHARS = "阿八嚓哒妸发旮哈讥咔垃痳拏噢妑七呥扨它穵夕丫帀"; // first character of each letter in pinyin order
+function initial(text) {
+  const ch = (text || "").trim().charAt(0);
+  if (/[a-z]/i.test(ch)) return ch.toUpperCase();
+  if (!/[\u4e00-\u9fff]/.test(ch)) return "~"; // blanks and symbols go last
+  let i = LETTERS.length - 1;
+  while (i > 0 && pinyin.compare(ch, FIRST_CHARS[i]) < 0) i--;
+  return LETTERS[i];
+}
+const byInitial = (a, b) => {
+  const x = initial(a), y = initial(b);
+  return x < y ? -1 : x > y ? 1 : pinyin.compare(a || "", b || "");
+};
+
 function eventDateText(ev) {
   const [y, m, d] = ev.start_date.split("-").map(Number);
   const day = "日一二三四五六"[new Date(y, m - 1, d).getDay()];
@@ -155,7 +172,9 @@ function queueRow(g) {
 
 function renderGuestList() {
   const f = $("search").value.trim().toLowerCase();
-  const list = guests.filter((g) => !f || g.participant_name.toLowerCase().includes(f) || groupOf(g).toLowerCase().includes(f));
+  const list = guests
+    .filter((g) => !f || [g.participant_name, groupOf(g), g.invited_by].some((t) => (t || "").toLowerCase().includes(f)))
+    .sort((a, b) => byInitial(a.invited_by, b.invited_by) || byInitial(a.participant_name, b.participant_name));
   $("guestList").replaceChildren(...list.map((g) => {
     let action;
     if (g.seated_at) {
@@ -169,7 +188,8 @@ function renderGuestList() {
       action = el("a", { className: "btn ghost", href: "checkin.html?t=" + encodeURIComponent(g.qr_token), textContent: g.checked_in ? "查看" : "检票" });
     }
     return el("div", { className: "guest-row" + (g.checked_in ? " here" : "") },
-      el("div", { className: "who" }, groupTag(groupOf(g)), el("strong", { textContent: g.participant_name })),
+      el("div", { className: "who" }, groupTag(groupOf(g)), el("strong", { textContent: g.participant_name }),
+        g.seating_group && g.invited_by ? el("span", { className: "muted", textContent: "邀请人：" + g.invited_by }) : null),
       el("span", { className: "muted", textContent: guestStatus(g) }), action);
   }));
   if (!list.length) $("guestList").append(el("p", { className: "muted", textContent: guests.length ? "没有找到。" : "还没有嘉宾。" }));
