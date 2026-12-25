@@ -53,31 +53,28 @@ function drawTicket(ev, guest, logo) {
   // Guest panel
   c.fillStyle = "#fffaf0";
   c.beginPath(); c.roundRect(70, 920, T_W - 140, 880, 36); c.fill();
-  // The coloured label shows the seating group if there is one, else the inviter.
-  const invite = guest.invited_by ? `邀请人：${guest.invited_by}` : "";
-  const label = guest.seating_group || invite;
-  const extraLine = guest.seating_group && invite;
-  c.fillStyle = "#14295a";
-  fitText(c, guest.participant_name, extraLine ? 1003 : 1035, extraLine ? 68 : 84, 700, SERIF, 820);
-  if (extraLine) fitText(c, invite, 1056, 36, 500, SANS, 820);
+  // Guest name first and largest, then one coloured label: the inviter, plus the group if there is one.
+  c.fillStyle = "#0d1c47";
+  fitText(c, guest.participant_name, 1088, 156, 700, SERIF, 830);
+  const label = [guest.seating_group, guest.invited_by && `邀请人：${guest.invited_by}`].filter(Boolean).join("  ·  ");
   if (label) {
-    c.font = `700 46px ${SANS}`;
-    const w = Math.min(820, c.measureText(label).width + 90);
+    c.font = `700 42px ${SANS}`;
+    const w = Math.min(840, c.measureText(label).width + 80);
     c.fillStyle = groupColor(groupOf(guest));
-    c.beginPath(); c.roundRect((T_W - w) / 2, 1075, w, 80, 40); c.fill();
+    c.beginPath(); c.roundRect((T_W - w) / 2, 1138, w, 74, 37); c.fill();
     c.fillStyle = "#101a38";
-    fitText(c, label, 1132, 46, 700, SANS, w - 50);
+    fitText(c, label, 1190, 42, 700, SANS, w - 50);
   }
 
   const qr = qrcode(0, "M");
   qr.addData(guest.qr_checkin_url); qr.make();
-  const n = qr.getModuleCount(), cell = Math.floor(530 / n), size = cell * n;
-  const x0 = Math.round((T_W - size) / 2), y0 = 1190 + Math.round((530 - size) / 2);
-  c.fillStyle = "#ffffff"; c.fillRect(x0 - cell * 4, y0 - cell * 2, size + cell * 8, size + cell * 4);
+  const n = qr.getModuleCount(), cell = Math.floor(410 / n), size = cell * n;
+  const x0 = Math.round((T_W - size) / 2), y0 = 1268 + Math.round((410 - size) / 2);
+  c.fillStyle = "#ffffff"; c.fillRect(x0 - cell * 4, y0 - cell * 4, size + cell * 8, size + cell * 8);
   c.fillStyle = "#000000";
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect(x0 + k * cell, y0 + r * cell, cell, cell);
   c.fillStyle = "#4a5678";
-  fitText(c, "入场时请出示此二维码", 1772, 32, 500, SANS, 820);
+  fitText(c, "入场时请出示此二维码", 1764, 32, 500, SANS, 820);
 
   c.fillStyle = "#fff6df";
   fitText(c, `${eventDateText(ev)}  ${eventTimeText(ev)}`, 1888, 44, 600, SANS, 920);
