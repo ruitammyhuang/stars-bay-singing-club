@@ -95,7 +95,7 @@ function clockText(time, addMinutes = 0) {
 // Label colours, matched to the printed tickets. Each inviter's colour is fixed, so adding
 // someone new never changes the others. Names are stored as short codes because this file is public.
 const VIP_COLOR = "#f2b84b";
-const FIXED_COLORS = { "3n8li": "#58c4dd", "3a5wy2": "#f57b6c", "3neex": "#8fd16f", "3qqjn": "#c79bf2", "3kb81c": "#f59ac0", "3n9i37": "#6fa8ff", "131j5fi": "#d8c37a", "3geqjz": "#e4f04a", "2kkhm5": "#2fd9b4" };
+const FIXED_COLORS = { "3n8li": "#58c4dd", "3a5wy2": "#f57b6c", "3nad9": "#8fd16f", "3qqjn": "#c79bf2", "3kb81c": "#f59ac0", "3n9i37": "#6fa8ff", "131j5fi": "#d8c37a", "tnsqx3": "#e4f04a", "2kkhm5": "#2fd9b4" };
 const NEW_COLORS = ["#e3e8f2", "#e86be0", "#ffd2b3", "#a8f0e4"]; // next inviters, in the order they are added
 const nameCode = (s) => { let x = 5381; for (const c of s) x = ((x * 33) ^ c.codePointAt(0)) >>> 0; return x.toString(36); };
 const isVip = (name) => /^vip/i.test(name); // VIP groups are always listed first
