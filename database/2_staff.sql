@@ -2,7 +2,7 @@
 -- First create each login in Supabase > Authentication > Users > Add user.
 -- Then replace the emails below and click Run. Run it again to add more people.
 -- No door staff yet? Delete the DOOR-LOGIN line and the comma before it.
---   admin = can add, change and remove guests, and make tickets (you)
+--   admin = can add, change and remove guests, and undo a check-in (you)
 --   staff = can view the list, check guests in, and seat them
 
 do $$

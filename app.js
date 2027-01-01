@@ -31,6 +31,7 @@ function say(text, kind = "") {
 function explain(error) {
   const m = error?.message || String(error);
   if (/Invalid login credentials/i.test(m)) return "邮箱或密码不正确。这里要用网站登录账号，不是 Supabase 后台账号。";
+  if (/ADMIN_ONLY/.test(m)) return "只有管理员可以撤销检票。";
   if (/NOT_STAFF/.test(m)) return "这个账号没有检票权限，请联系管理员。";
   if (/NOT_FOUND/.test(m)) return "找不到这张门票。请核对是否为本次活动的门票。";
   if (/NOT_CHECKED_IN/.test(m)) return "这位嘉宾还没有检票，不能入座。";
@@ -255,11 +256,12 @@ async function startCheckin() {
     $("gLabel").textContent = g.seating_group && g.invited_by ? "邀请人：" + g.invited_by : "";
     $("gGroup").style.setProperty("--g", groupColor(name));
     $("confirmBtn").hidden = g.checked_in;
-    $("undoBtn").hidden = !g.checked_in;
+    $("undoBtn").hidden = !g.checked_in || role !== "admin"; // the database refuses it for staff too
     const state = $("gState");
     if (note === "ok") { state.textContent = "检票成功，请带到该组入座。"; state.className = "status success"; }
     else if (g.checked_in) {
-      state.textContent = `这张票已在 ${clock(g.checked_in_at)} 检过。` + (g.seated_at ? guestStatus(g) + "。" : "");
+      state.textContent = `这张票已在 ${clock(g.checked_in_at)} 检过。` + (g.seated_at ? guestStatus(g) + "。" : "")
+        + (role === "admin" ? "" : "如需撤销，请联系管理员。");
       state.className = "status warn";
     } else { state.textContent = "尚未检票"; state.className = "status"; }
   }

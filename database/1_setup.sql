@@ -116,7 +116,7 @@ create or replace function public.undo_check_in_guest(p_qr_token uuid)
 returns void language plpgsql security definer set search_path = ''
 as $$
 begin
-  if not public.is_event_staff() then raise exception 'NOT_STAFF'; end if;
+  if not public.is_event_admin() then raise exception 'ADMIN_ONLY'; end if;  -- staff cannot undo
   update public.event_participants ep
      set checked_in = false, checked_in_at = null, checked_in_by = null,
          seated_at = null, seated_by = null, seat_label = null, updated_at = now()
